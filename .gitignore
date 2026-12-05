@@ -1,0 +1,56 @@
+
+# ==========================================
+# Sensitive credentials and SSH private keys
+# ==========================================
+
+# SSH private keys
+id_ed25519
+id_rsa
+*.pem
+*.key
+
+# Ansible Vault password files
+.vault_pass
+vault_password
+vault-password.txt
+
+# Plaintext credentials
+admin_creds_plain.yml
+credentials.yml
+secrets.yml
+
+# ==========================================
+# Ansible generated files
+# ==========================================
+
+# Retry files
+*.retry
+
+# Ansible logs
+*.log
+
+# Ansible temporary files
+*.tmp
+
+# ==========================================
+# Python generated files
+# ==========================================
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# ==========================================
+# Virtual environments
+# ==========================================
+
+.venv/
+venv/
+
+# ==========================================
+# Operating system files
+# ==========================================
+
+.DS_Store
+Thumbs.db
+

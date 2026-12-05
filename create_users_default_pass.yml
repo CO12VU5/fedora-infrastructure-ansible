@@ -1,0 +1,29 @@
+---
+- name: Create default Linux users
+  hosts: all
+  become: true
+  gather_facts: false
+
+  vars:
+    default_users:
+      - test1
+      - test2
+      - test3
+
+  tasks:
+    - name: Create users with default passwords
+      ansible.builtin.user:
+        name: "{{ item }}"
+        password: "{{ item | password_hash('sha512') }}"
+        state: present
+        create_home: true
+        shell: /bin/bash
+        update_password: on_create
+      loop: "{{ default_users }}"
+
+    - name: Force users to change password on first login
+      ansible.builtin.command:
+        cmd: "chage -d 0 {{ item }}"
+      loop: "{{ default_users }}"
+      changed_when: true
+

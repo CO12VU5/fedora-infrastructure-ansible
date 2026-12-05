@@ -1,0 +1,85 @@
+---
+- name: Linux Server Health and Resource Monitoring
+  hosts: all
+  gather_facts: true
+
+  tasks:
+
+    - name: Gather service information
+      ansible.builtin.service_facts:
+
+    - name: Display system information
+      ansible.builtin.debug:
+        msg:
+          - "========================================"
+          - "HOSTNAME: {{ ansible_facts['hostname'] }}"
+          - "OS: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
+          - "KERNEL: {{ ansible_facts['kernel'] }}"
+          - "UPTIME: {{ (ansible_facts['uptime_seconds'] / 3600) | round(1) }} hours"
+          - "IP ADDRESS: {{ ansible_facts['default_ipv4']['address'] | default('N/A') }}"
+          - "========================================"
+
+    - name: Display CPU information
+      ansible.builtin.debug:
+        msg:
+          - "CPU CORES: {{ ansible_facts['processor_vcpus'] }}"
+          - "CPU LOAD (1 MIN): {{ ansible_facts['loadavg']['1m'] }}"
+          - "CPU LOAD (5 MIN): {{ ansible_facts['loadavg']['5m'] }}"
+          - "CPU LOAD (15 MIN): {{ ansible_facts['loadavg']['15m'] }}"
+
+    - name: Check CPU load
+      ansible.builtin.debug:
+        msg: "WARNING: CPU load is high!"
+      when: >
+        (ansible_facts['loadavg']['1m'] | float) >
+        (ansible_facts['processor_vcpus'] | int)
+
+
+    - name: Display memory information
+      ansible.builtin.debug:
+        msg:
+          - "TOTAL MEMORY: {{ ansible_facts['memory_mb']['real']['total'] }} MB"
+          - "FREE MEMORY: {{ ansible_facts['memory_mb']['real']['free'] }} MB"
+          - "USED MEMORY: {{ ansible_facts['memory_mb']['real']['used'] }} MB"
+          - "MEMORY USAGE: {{ ((ansible_facts['memory_mb']['real']['used'] / ansible_facts['memory_mb']['real']['total']) * 100) | round(1) }}%"
+
+    - name: Check memory usage
+      ansible.builtin.debug:
+        msg: "WARNING: Memory usage exceeds 85%!"
+      when: >
+        ((ansible_facts['memory_mb']['real']['used'] /
+        ansible_facts['memory_mb']['real']['total']) * 100) > 85
+
+
+    - name: Display filesystem information
+      ansible.builtin.debug:
+        msg:
+          - "MOUNT: {{ item.mount }}"
+          - "DEVICE: {{ item.device }}"
+          - "TOTAL: {{ (item.size_total / 1073741824) | round(2) }} GB"
+          - "AVAILABLE: {{ (item.size_available / 1073741824) | round(2) }} GB"
+          - "USED: {{ (((item.size_total - item.size_available) / item.size_total) * 100) | round(1) }}%"
+      loop: "{{ ansible_facts['mounts'] }}"
+      when:
+        - item.size_total is defined
+        - item.size_available is defined
+        - item.size_total | int > 0
+
+    - name: Check filesystem usage
+      ansible.builtin.debug:
+        msg: "WARNING: {{ item.mount }} has exceeded 85% disk usage!"
+      loop: "{{ ansible_facts['mounts'] }}"
+      when:
+        - item.size_total is defined
+        - item.size_available is defined
+        - item.size_total | int > 0
+        - (((item.size_total - item.size_available) / item.size_total) * 100) > 85
+
+    - name: Check SSH service
+      ansible.builtin.debug:
+        msg: "SSH SERVICE: {{ ansible_facts['services']['sshd.service']['state'] | default('NOT FOUND') }}"
+      
+    - name: Display monitoring completion
+      ansible.builtin.debug:
+        msg: "Health check completed for {{ inventory_hostname }}"
+
