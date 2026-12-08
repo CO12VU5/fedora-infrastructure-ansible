@@ -1,0 +1,13 @@
+---
+- name: Allow access to AWX from the lab network
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Allow AWX access from lab subnet
+      ansible.posix.firewalld:
+        zone: public
+        rich_rule: 'rule family="ipv4" source address="192.168.1.0/24" port port="8080" protocol="tcp" accept'
+        permanent: true
+        immediate: true
+        state: enabled
